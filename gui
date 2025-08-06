@@ -1,0 +1,101 @@
+--[[
+    Script Loading Screen (Improved)
+    Fix: No leftover bar after fade-out
+--]]
+
+local player = game:GetService("Players").LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local TweenService = game:GetService("TweenService")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.IgnoreGuiInset = true
+screenGui.Name = "LoadingScreen"
+screenGui.Parent = playerGui
+
+-- Fullscreen background
+local background = Instance.new("Frame")
+background.Size = UDim2.new(1, 0, 1, 0)
+background.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+background.BorderSizePixel = 0
+background.Parent = screenGui
+
+-- Main text label
+local loadingText = Instance.new("TextLabel")
+loadingText.Size = UDim2.new(1, 0, 0.2, 0)
+loadingText.Position = UDim2.new(0, 0, 0.4, 0)
+loadingText.BackgroundTransparency = 1
+loadingText.Text = "Script loading"
+loadingText.TextColor3 = Color3.fromRGB(255, 255, 255)
+loadingText.TextScaled = true
+loadingText.Font = Enum.Font.GothamBold
+loadingText.Parent = background
+
+-- Percent text
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Size = UDim2.new(1, 0, 0.05, 0)
+percentLabel.Position = UDim2.new(0, 0, 0.55, 0)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "0%"
+percentLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+percentLabel.TextScaled = true
+percentLabel.Font = Enum.Font.Gotham
+percentLabel.Parent = background
+
+-- Progress bar container
+local progressBarBg = Instance.new("Frame")
+progressBarBg.Size = UDim2.new(0.8, 0, 0.05, 0)
+progressBarBg.Position = UDim2.new(0.1, 0, 0.8, 0)
+progressBarBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+progressBarBg.BorderSizePixel = 0
+progressBarBg.Parent = background
+progressBarBg.ClipsDescendants = true
+
+-- Progress bar fill
+local progressBar = Instance.new("Frame")
+progressBar.Size = UDim2.new(0, 0, 1, 0)
+progressBar.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+progressBar.BorderSizePixel = 0
+progressBar.Parent = progressBarBg
+
+-- Animate text dots
+task.spawn(function()
+    local dots = 0
+    while screenGui.Parent do
+        loadingText.Text = "Script loading" .. string.rep(".", dots)
+        dots = (dots + 1) % 4
+        task.wait(0.5)
+    end
+end)
+
+-- Randomized progress animation
+local progress = 0
+while progress < 100 do
+    local increment = math.random(5, 15) -- Random jump
+    progress = math.clamp(progress + increment, 0, 100)
+    percentLabel.Text = progress .. "%"
+    
+    -- Animate bar size
+    local tween = TweenService:Create(progressBar, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(progress / 100, 0, 1, 0)
+    })
+    tween:Play()
+    
+    task.wait(math.random(1, 2)) -- Random delay for realism
+end
+
+-- Smooth fade out + full cleanup
+task.wait(0.5)
+for _, obj in ipairs(background:GetDescendants()) do
+    if obj:IsA("TextLabel") then
+        TweenService:Create(obj, TweenInfo.new(0.8), {TextTransparency = 1}):Play()
+    elseif obj:IsA("Frame") then
+        TweenService:Create(obj, TweenInfo.new(0.8), {BackgroundTransparency = 1}):Play()
+    end
+end
+
+TweenService:Create(background, TweenInfo.new(0.8), {BackgroundTransparency = 1}):Play()
+task.wait(0.9)
+
+-- ✅ Удаляем GUI полностью (никаких следов)
+screenGui:Destroy()
